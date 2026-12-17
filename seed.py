@@ -5,7 +5,6 @@ from werkzeug.security import generate_password_hash
 from models import (
     ChiTietDonHang,
     ChiTietPhieuNhap,
-    DanhGia,
     DanhMuc,
     DonHang,
     GioHang,
@@ -18,7 +17,7 @@ from models import (
 
 
 def ensure_schema_extensions() -> None:
-    """Tự động bổ sung cột/bảng mở rộng (Voucher & Đánh giá sao) an toàn trên cả SQL Server và Cloud DB."""
+    """Tự động bổ sung cột/bảng mở rộng (Voucher ưu đãi) an toàn trên cả SQL Server và Cloud DB."""
     db.create_all()
 
     inspector = inspect(db.engine)
@@ -71,52 +70,6 @@ def ensure_schema_extensions() -> None:
             ]
         )
         db.session.commit()
-
-    # Nạp sẵn Đánh giá kỹ thuật mẫu nếu bảng danh_gia đang trống và đã có sản phẩm/khách
-    if DanhGia.query.first() is None:
-        khach_tk = TaiKhoan.query.filter_by(vai_tro="KhachHang").first() or TaiKhoan.query.first()
-        sp_esp = SanPham.query.filter(SanPham.ten_san_pham.ilike("%ESP32%")).first()
-        sp_uno = SanPham.query.filter(SanPham.ten_san_pham.ilike("%Arduino%")).first()
-        sp_dht = SanPham.query.filter(SanPham.ten_san_pham.ilike("%DHT11%")).first()
-        if khach_tk:
-            reviews = []
-            if sp_esp:
-                reviews.append(
-                    DanhGia(
-                        ma_san_pham=sp_esp.ma_san_pham,
-                        ma_tai_khoan=khach_tk.ma_tai_khoan,
-                        so_sao=5,
-                        noi_dung="Bo ESP32 chân cắm chắc chắn, chip nạp CP2102 cắm máy tính nhận cổng COM ngay, bắt sóng WiFi làm đồ án Smart Home rất ổn định.",
-                        phan_hoi_admin="Cảm ơn bạn đã tin tưởng IoTShop! Cần sơ đồ chân GPIO hoặc code mẫu WebServer bạn cứ nhắn Zalo 0962.515.431 nhé.",
-                        da_mua_hang=True,
-                        ngay_tao=datetime.now() - timedelta(days=1),
-                    )
-                )
-            if sp_uno:
-                reviews.append(
-                    DanhGia(
-                        ma_san_pham=sp_uno.ma_san_pham,
-                        ma_tai_khoan=khach_tk.ma_tai_khoan,
-                        so_sao=5,
-                        noi_dung="Arduino Uno R3 bản chip cắm DIP kèm sẵn cáp USB rất tiện, nạp code blink test chân Digital chạy mượt 100%.",
-                        da_mua_hang=True,
-                        ngay_tao=datetime.now() - timedelta(hours=14),
-                    )
-                )
-            if sp_dht:
-                reviews.append(
-                    DanhGia(
-                        ma_san_pham=sp_dht.ma_san_pham,
-                        ma_tai_khoan=khach_tk.ma_tai_khoan,
-                        so_sao=5,
-                        noi_dung="Module DHT11 có sẵn trở kéo lên trên mạch, chỉ cần nối 3 dây VCC, GND, DATA vào ESP32 là đọc được nhiệt độ và độ ẩm chuẩn.",
-                        da_mua_hang=True,
-                        ngay_tao=datetime.now() - timedelta(hours=8),
-                    )
-                )
-            if reviews:
-                db.session.add_all(reviews)
-                db.session.commit()
 
 
 def seed_data(reset: bool = False) -> None:

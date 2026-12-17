@@ -217,25 +217,3 @@ class MaGiamGia(db.Model):
 
         muc_giam = min(muc_giam, tam_tinh)
         return muc_giam, None
-
-
-# 10. Thực thể mở rộng: Đánh giá 5 sao & Hỏi đáp kỹ thuật sản phẩm
-class DanhGia(db.Model):
-    __tablename__ = "danh_gia"
-
-    ma_danh_gia = db.Column(db.Integer, primary_key=True, autoincrement=True)
-    ma_san_pham = db.Column(db.Integer, db.ForeignKey("san_pham.ma_san_pham"), nullable=False)
-    ma_tai_khoan = db.Column(db.Integer, db.ForeignKey("tai_khoan.ma_tai_khoan"), nullable=False)
-    so_sao = db.Column(db.Integer, nullable=False, default=5)
-    noi_dung = db.Column(db.Unicode(1000), nullable=False)
-    phan_hoi_admin = db.Column(db.Unicode(1000), nullable=True)
-    da_mua_hang = db.Column(db.Boolean, nullable=False, default=False)
-    trang_thai = db.Column(db.Boolean, nullable=False, default=True)
-    ngay_tao = db.Column(db.DateTime, nullable=False, default=datetime.now)
-
-    san_pham = db.relationship("SanPham", backref=db.backref("danh_gias", cascade="all, delete-orphan", lazy=True))
-    tai_khoan = db.relationship("TaiKhoan", backref=db.backref("danh_gias", cascade="all, delete-orphan", lazy=True))
-
-    __table_args__ = (
-        CheckConstraint("so_sao >= 1 AND so_sao <= 5", name="ck_danhgia_sosao"),
-    )

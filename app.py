@@ -5,7 +5,7 @@ from urllib.parse import quote_plus
 from flask import Flask, abort, redirect, render_template, request, session, url_for
 from sqlalchemy import func
 from werkzeug.middleware.proxy_fix import ProxyFix
-from models import DanhGia, DanhMuc, DonHang, GioHang, SanPham, TaiKhoan, db
+from models import DanhMuc, DonHang, GioHang, SanPham, TaiKhoan, db
 
 try:
     import pyodbc
@@ -246,7 +246,6 @@ def create_app(database_uri: str | None = None) -> Flask:
         admin_pending_orders = 0
         admin_low_stock_count = 0
         admin_active_carts = 0
-        admin_unreplied_reviews = 0
 
         if current_user:
             cart_count = (
@@ -261,9 +260,6 @@ def create_app(database_uri: str | None = None) -> Flask:
                 admin_active_carts = (
                     db.session.query(func.count(func.distinct(GioHang.ma_tai_khoan))).scalar() or 0
                 )
-                admin_unreplied_reviews = (
-                    DanhGia.query.filter(DanhGia.phan_hoi_admin.is_(None)).count()
-                )
 
         nav_danh_mucs = (
             DanhMuc.query.filter_by(trang_thai=True).order_by(DanhMuc.ma_danh_muc.asc()).all()
@@ -275,7 +271,6 @@ def create_app(database_uri: str | None = None) -> Flask:
             "admin_pending_orders": int(admin_pending_orders),
             "admin_low_stock_count": int(admin_low_stock_count),
             "admin_active_carts": int(admin_active_carts),
-            "admin_unreplied_reviews": int(admin_unreplied_reviews),
         }
 
     @app.errorhandler(400)
