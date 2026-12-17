@@ -1,4 +1,5 @@
 from datetime import datetime
+from decimal import Decimal
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import CheckConstraint, UniqueConstraint
 
@@ -74,7 +75,7 @@ class GioHang(db.Model):
     )
 
 
-# 5. Thực thể Đơn hàng (kiêm chứng từ Xuất kho)
+# 5. Thực thể Đơn hàng (kiêm chứng từ Xuất kho + áp dụng Voucher)
 class DonHang(db.Model):
     __tablename__ = "don_hang"
 
@@ -83,6 +84,8 @@ class DonHang(db.Model):
     nguoi_xuat_id = db.Column(db.Integer, db.ForeignKey("tai_khoan.ma_tai_khoan"), nullable=True)
     ngay_dat = db.Column(db.DateTime, nullable=False, default=datetime.now)
     ngay_xuat = db.Column(db.DateTime, nullable=True)
+    ma_voucher = db.Column(db.Unicode(30), nullable=True)
+    so_tien_giam = db.Column(db.Numeric(18, 2), nullable=False, default=0)
     tong_tien = db.Column(db.Numeric(18, 2), nullable=False, default=0)
     nguoi_nhan = db.Column(db.Unicode(100), nullable=False)
     sdt_nguoi_nhan = db.Column(db.Unicode(15), nullable=False)
@@ -165,4 +168,74 @@ class ChiTietPhieuNhap(db.Model):
     __table_args__ = (
         CheckConstraint("so_luong_nhap > 0", name="ck_ctpn_soluong"),
         CheckConstraint("don_gia_nhap >= 0", name="ck_ctpn_dongia"),
+    )
+
+
+# 9. Thực thể mở rộng: Mã giảm giá / Voucher ưu đãi
+class MaGiamGia(db.Model):
+    __tablename__ = "ma_giam_gia"
+
+    ma_voucher_id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    ma_code = db.Column(db.Unicode(30), unique=True, nullable=False)
+    mo_ta = db.Column(db.Unicode(255))
+    loai_giam = db.Column(db.Unicode(20), nullable=False, default="PHAN_TRAM")
+    gia_tri = db.Column(db.Numeric(18, 2), nullable=False)
+    don_toi_thieu = db.Column(db.Numeric(18, 2), nullable=False, default=0)
+    giam_toi_da = db.Column(db.Numeric(18, 2), nullable=True)
+    so_luong_con = db.Column(db.Integer, nullable=False, default=100)
+    da_su_dung = db.Column(db.Integer, nullable=False, default=0)
+    han_su_dung = db.Column(db.DateTime, nullable=True)
+    trang_thai = db.Column(db.Boolean, nullable=False, default=True)
+
+    __table_args__ = (
+        CheckConstraint("loai_giam IN ('PHAN_TRAM', 'TIEN_MAT')", name="ck_voucher_loai"),
+        CheckConstraint("gia_tri > 0", name="ck_voucher_giatri"),
+        CheckConstraint("so_luong_con >= 0", name="ck_voucher_soluong"),
+    )
+
+    def tinh_muc_giam(self, tam_tinh: Decimal) -> tuple[Decimal, str | None]:
+        """Kiểm tra điều kiện và trả về (so_tien_giam, thong_bao_loi_neu_co)."""
+        if not self.trang_thai:
+            return Decimal("0"), "Mã giảm giá này hiện đang tạm ngưng."
+        if self.so_luong_con <= 0:
+            return Decimal("0"), "Mã giảm giá này đã hết lượt sử dụng."
+        if self.han_su_dung and datetime.now() > self.han_su_dung:
+            return Decimal("0"), "Mã giảm giá này đã hết hạn sử dụng."
+
+        toi_thieu = Decimal(str(self.don_toi_thieu or 0))
+        if tam_tinh < toi_thieu:
+            thieu = int(toi_thieu - tam_tinh)
+            return Decimal("0"), f"Đơn hàng cần tối thiểu {int(toi_thieu):,} ₫ (mua thêm {thieu:,} ₫) để áp dụng mã này.".replace(",", ".")
+
+        gt = Decimal(str(self.gia_tri))
+        if self.loai_giam == "PHAN_TRAM":
+            muc_giam = (tam_tinh * gt / Decimal("100")).quantize(Decimal("1"))
+            if self.giam_toi_da is not None and Decimal(str(self.giam_toi_da)) > 0:
+                muc_giam = min(muc_giam, Decimal(str(self.giam_toi_da)))
+        else:
+            muc_giam = gt
+
+        muc_giam = min(muc_giam, tam_tinh)
+        return muc_giam, None
+
+
+# 10. Thực thể mở rộng: Đánh giá 5 sao & Hỏi đáp kỹ thuật sản phẩm
+class DanhGia(db.Model):
+    __tablename__ = "danh_gia"
+
+    ma_danh_gia = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    ma_san_pham = db.Column(db.Integer, db.ForeignKey("san_pham.ma_san_pham"), nullable=False)
+    ma_tai_khoan = db.Column(db.Integer, db.ForeignKey("tai_khoan.ma_tai_khoan"), nullable=False)
+    so_sao = db.Column(db.Integer, nullable=False, default=5)
+    noi_dung = db.Column(db.Unicode(1000), nullable=False)
+    phan_hoi_admin = db.Column(db.Unicode(1000), nullable=True)
+    da_mua_hang = db.Column(db.Boolean, nullable=False, default=False)
+    trang_thai = db.Column(db.Boolean, nullable=False, default=True)
+    ngay_tao = db.Column(db.DateTime, nullable=False, default=datetime.now)
+
+    san_pham = db.relationship("SanPham", backref=db.backref("danh_gias", cascade="all, delete-orphan", lazy=True))
+    tai_khoan = db.relationship("TaiKhoan", backref=db.backref("danh_gias", cascade="all, delete-orphan", lazy=True))
+
+    __table_args__ = (
+        CheckConstraint("so_sao >= 1 AND so_sao <= 5", name="ck_danhgia_sosao"),
     )

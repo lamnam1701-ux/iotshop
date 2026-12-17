@@ -5,7 +5,7 @@ from urllib.parse import quote_plus
 from flask import Flask, abort, redirect, render_template, request, session, url_for
 from sqlalchemy import func
 from werkzeug.middleware.proxy_fix import ProxyFix
-from models import DanhMuc, DonHang, GioHang, SanPham, TaiKhoan, db
+from models import DanhGia, DanhMuc, DonHang, GioHang, SanPham, TaiKhoan, db
 
 try:
     import pyodbc
@@ -199,6 +199,14 @@ def create_app(database_uri: str | None = None) -> Flask:
             if not token_session or token_session != token_form:
                 abort(400)
 
+    @app.after_request
+    def track_visitor_activity(response):
+        if response.status_code < 400:
+            from routes.activity_tracker import record_customer_activity
+
+            record_customer_activity()
+        return response
+
     @app.template_filter("vnd")
     def format_vnd(value) -> str:
         try:
@@ -237,6 +245,8 @@ def create_app(database_uri: str | None = None) -> Flask:
         cart_count = 0
         admin_pending_orders = 0
         admin_low_stock_count = 0
+        admin_active_carts = 0
+        admin_unreplied_reviews = 0
 
         if current_user:
             cart_count = (
@@ -248,6 +258,12 @@ def create_app(database_uri: str | None = None) -> Flask:
             if current_user.vai_tro == "Admin":
                 admin_pending_orders = DonHang.query.filter_by(trang_thai="ChoXacNhan").count()
                 admin_low_stock_count = SanPham.query.filter(SanPham.so_luong_ton <= 10).count()
+                admin_active_carts = (
+                    db.session.query(func.count(func.distinct(GioHang.ma_tai_khoan))).scalar() or 0
+                )
+                admin_unreplied_reviews = (
+                    DanhGia.query.filter(DanhGia.phan_hoi_admin.is_(None)).count()
+                )
 
         nav_danh_mucs = (
             DanhMuc.query.filter_by(trang_thai=True).order_by(DanhMuc.ma_danh_muc.asc()).all()
@@ -258,6 +274,8 @@ def create_app(database_uri: str | None = None) -> Flask:
             "nav_danh_mucs": nav_danh_mucs,
             "admin_pending_orders": int(admin_pending_orders),
             "admin_low_stock_count": int(admin_low_stock_count),
+            "admin_active_carts": int(admin_active_carts),
+            "admin_unreplied_reviews": int(admin_unreplied_reviews),
         }
 
     @app.errorhandler(400)
@@ -312,10 +330,15 @@ def create_app(database_uri: str | None = None) -> Flask:
     with app.app_context():
         try:
             db.create_all()
-            if not os.environ.get("IOTSHOP_SKIP_AUTOSEED") and TaiKhoan.query.first() is None:
-                from seed import seed_data
+            if not os.environ.get("IOTSHOP_SKIP_AUTOSEED"):
+                if TaiKhoan.query.first() is None:
+                    from seed import seed_data
 
-                seed_data(reset=False)
+                    seed_data(reset=False)
+                else:
+                    from seed import ensure_schema_extensions
+
+                    ensure_schema_extensions()
         except Exception:
             db.session.rollback()
 

@@ -1,17 +1,122 @@
 from datetime import datetime, timedelta
 from decimal import Decimal
+from sqlalchemy import inspect, text
 from werkzeug.security import generate_password_hash
 from models import (
     ChiTietDonHang,
     ChiTietPhieuNhap,
+    DanhGia,
     DanhMuc,
     DonHang,
     GioHang,
+    MaGiamGia,
     PhieuNhap,
     SanPham,
     TaiKhoan,
     db,
 )
+
+
+def ensure_schema_extensions() -> None:
+    """Tự động bổ sung cột/bảng mở rộng (Voucher & Đánh giá sao) an toàn trên cả SQL Server và Cloud DB."""
+    db.create_all()
+
+    inspector = inspect(db.engine)
+    if inspector.has_table("don_hang"):
+        existing_cols = {c["name"].lower() for c in inspector.get_columns("don_hang")}
+        dialect = db.engine.dialect.name
+        if "ma_voucher" not in existing_cols:
+            col_type = "NVARCHAR(30)" if dialect == "mssql" else "VARCHAR(30)"
+            db.session.execute(text(f"ALTER TABLE don_hang ADD ma_voucher {col_type} NULL"))
+            db.session.commit()
+        if "so_tien_giam" not in existing_cols:
+            db.session.execute(text("ALTER TABLE don_hang ADD so_tien_giam DECIMAL(18, 2) NOT NULL DEFAULT 0"))
+            db.session.commit()
+
+    # Nạp sẵn Voucher ưu đãi mẫu nếu bảng ma_giam_gia đang trống
+    if MaGiamGia.query.first() is None:
+        db.session.add_all(
+            [
+                MaGiamGia(
+                    ma_code="IOTSV10",
+                    mo_ta="Ưu đãi sinh viên giảm 10% (tối đa 50.000đ) cho đơn từ 100.000đ",
+                    loai_giam="PHAN_TRAM",
+                    gia_tri=Decimal("10"),
+                    don_toi_thieu=Decimal("100000"),
+                    giam_toi_da=Decimal("50000"),
+                    so_luong_con=100,
+                    han_su_dung=datetime.now() + timedelta(days=180),
+                    trang_thai=True,
+                ),
+                MaGiamGia(
+                    ma_code="IOT20K",
+                    mo_ta="Giảm trực tiếp 20.000đ cho đơn linh kiện từ 150.000đ",
+                    loai_giam="TIEN_MAT",
+                    gia_tri=Decimal("20000"),
+                    don_toi_thieu=Decimal("150000"),
+                    so_luong_con=50,
+                    han_su_dung=datetime.now() + timedelta(days=180),
+                    trang_thai=True,
+                ),
+                MaGiamGia(
+                    ma_code="PRO50K",
+                    mo_ta="Giảm 50.000đ cho đơn combo đồ án từ 350.000đ",
+                    loai_giam="TIEN_MAT",
+                    gia_tri=Decimal("50000"),
+                    don_toi_thieu=Decimal("350000"),
+                    so_luong_con=30,
+                    han_su_dung=datetime.now() + timedelta(days=180),
+                    trang_thai=True,
+                ),
+            ]
+        )
+        db.session.commit()
+
+    # Nạp sẵn Đánh giá kỹ thuật mẫu nếu bảng danh_gia đang trống và đã có sản phẩm/khách
+    if DanhGia.query.first() is None:
+        khach_tk = TaiKhoan.query.filter_by(vai_tro="KhachHang").first() or TaiKhoan.query.first()
+        sp_esp = SanPham.query.filter(SanPham.ten_san_pham.ilike("%ESP32%")).first()
+        sp_uno = SanPham.query.filter(SanPham.ten_san_pham.ilike("%Arduino%")).first()
+        sp_dht = SanPham.query.filter(SanPham.ten_san_pham.ilike("%DHT11%")).first()
+        if khach_tk:
+            reviews = []
+            if sp_esp:
+                reviews.append(
+                    DanhGia(
+                        ma_san_pham=sp_esp.ma_san_pham,
+                        ma_tai_khoan=khach_tk.ma_tai_khoan,
+                        so_sao=5,
+                        noi_dung="Bo ESP32 chân cắm chắc chắn, chip nạp CP2102 cắm máy tính nhận cổng COM ngay, bắt sóng WiFi làm đồ án Smart Home rất ổn định.",
+                        phan_hoi_admin="Cảm ơn bạn đã tin tưởng IoTShop! Cần sơ đồ chân GPIO hoặc code mẫu WebServer bạn cứ nhắn Zalo 0962.515.431 nhé.",
+                        da_mua_hang=True,
+                        ngay_tao=datetime.now() - timedelta(days=1),
+                    )
+                )
+            if sp_uno:
+                reviews.append(
+                    DanhGia(
+                        ma_san_pham=sp_uno.ma_san_pham,
+                        ma_tai_khoan=khach_tk.ma_tai_khoan,
+                        so_sao=5,
+                        noi_dung="Arduino Uno R3 bản chip cắm DIP kèm sẵn cáp USB rất tiện, nạp code blink test chân Digital chạy mượt 100%.",
+                        da_mua_hang=True,
+                        ngay_tao=datetime.now() - timedelta(hours=14),
+                    )
+                )
+            if sp_dht:
+                reviews.append(
+                    DanhGia(
+                        ma_san_pham=sp_dht.ma_san_pham,
+                        ma_tai_khoan=khach_tk.ma_tai_khoan,
+                        so_sao=5,
+                        noi_dung="Module DHT11 có sẵn trở kéo lên trên mạch, chỉ cần nối 3 dây VCC, GND, DATA vào ESP32 là đọc được nhiệt độ và độ ẩm chuẩn.",
+                        da_mua_hang=True,
+                        ngay_tao=datetime.now() - timedelta(hours=8),
+                    )
+                )
+            if reviews:
+                db.session.add_all(reviews)
+                db.session.commit()
 
 
 def seed_data(reset: bool = False) -> None:
@@ -261,7 +366,8 @@ def seed_data(reset: bool = False) -> None:
     )
 
     db.session.commit()
-    print("[+] Đã khởi tạo thành công CSDL IoTShop (8 bảng) và dữ liệu mẫu!")
+    ensure_schema_extensions()
+    print("[+] Đã khởi tạo thành công CSDL IoTShop và dữ liệu mẫu!")
 
 
 if __name__ == "__main__":
