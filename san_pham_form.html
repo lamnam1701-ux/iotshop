@@ -1,0 +1,115 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}{{ 'Sửa sản phẩm' if sp else 'Thêm sản phẩm' }} • IoTShop{% endblock %}
+{% block page_heading %}{{ 'Cập nhật sản phẩm #' ~ sp.ma_san_pham if sp else 'Thêm linh kiện IoT mới' }}{% endblock %}
+{% block admin_content %}
+<div class="card border-0 shadow-sm rounded-4 p-4" style="max-width: 880px;">
+    <form method="post" enctype="multipart/form-data">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-8">
+                <label class="form-label fw-semibold">Tên sản phẩm <span class="text-danger">*</span></label>
+                <input type="text" name="ten_san_pham" class="form-control" maxlength="150" required
+                       value="{{ sp.ten_san_pham if sp else '' }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Danh mục <span class="text-danger">*</span></label>
+                <select name="ma_danh_muc" class="form-select" required>
+                    {% for dm in danh_mucs %}
+                    <option value="{{ dm.ma_danh_muc }}" {% if sp and sp.ma_danh_muc == dm.ma_danh_muc %}selected{% endif %}>
+                        {{ dm.ten_danh_muc }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Giá bán (VNĐ) <span class="text-danger">*</span></label>
+                <input type="number" name="gia_ban" class="form-control" min="0" step="500" required
+                       value="{{ sp.gia_ban | int if sp else 0 }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Đơn vị tính</label>
+                <input type="text" name="don_vi_tinh" class="form-control" maxlength="30"
+                       value="{{ sp.don_vi_tinh if sp else 'Cái' }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Số lượng tồn kho</label>
+                <input type="number" name="so_luong_ton" class="form-control" min="0" required
+                       value="{{ sp.so_luong_ton if sp else 0 }}">
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label fw-semibold">Mô tả thông số kỹ thuật</label>
+            <textarea name="mo_ta" class="form-control" rows="3">{{ sp.mo_ta if sp and sp.mo_ta else '' }}</textarea>
+        </div>
+
+        <div class="row g-3 align-items-center mb-4">
+            <div class="col-md-3 text-center">
+                <div class="border rounded-4 p-2 bg-white">
+                    <img id="imgPreview"
+                         src="{{ url_for('static', filename='images/products/' ~ (sp.hinh_anh if sp else 'arduino.jpg')) }}"
+                         alt="Preview" class="img-fluid" style="height: 115px; object-fit: contain;">
+                </div>
+                <div class="small text-muted mt-1">Xem trước ảnh</div>
+            </div>
+            <div class="col-md-5">
+                <label class="form-label fw-semibold small mb-1">Tải ảnh mới từ máy (png, jpg, jpeg, webp, svg)</label>
+                <input type="file" name="file_anh" id="fileAnhInput" class="form-control form-control-sm mb-2"
+                       accept=".png,.jpg,.jpeg,.webp,.svg">
+
+                <label class="form-label fw-semibold small mb-1">Hoặc chọn ảnh có sẵn trong kho</label>
+                <select name="anh_co_san" id="anhCoSanSelect" class="form-select form-select-sm">
+                    {% for fn in ds_anh %}
+                    <option value="{{ fn }}" {% if (sp and sp.hinh_anh == fn) or (not sp and fn == 'arduino.jpg') %}selected{% endif %}>
+                        {{ fn }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold d-block">Trạng thái kinh doanh</label>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" name="trang_thai" value="1" id="swTrangThai"
+                           {% if not sp or sp.trang_thai %}checked{% endif %}>
+                    <label class="form-check-label" for="swTrangThai">Hiển thị mở bán cho khách</label>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-cyan px-4">
+                <i class="bi bi-save me-1"></i> Lưu sản phẩm
+            </button>
+            <a href="{{ url_for('admin.san_pham_list') }}" class="btn btn-outline-secondary px-4">Hủy</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const baseImgUrl = "{{ url_for('static', filename='images/products/') }}";
+const preview = document.getElementById('imgPreview');
+const fileInput = document.getElementById('fileAnhInput');
+const selectInput = document.getElementById('anhCoSanSelect');
+
+selectInput?.addEventListener('change', function () {
+    if (!fileInput.files || !fileInput.files.length) {
+        preview.src = baseImgUrl + this.value;
+    }
+});
+
+fileInput?.addEventListener('change', function () {
+    if (this.files && this.files[0]) {
+        const reader = new FileReader();
+        reader.onload = e => { preview.src = e.target.result; };
+        reader.readAsDataURL(this.files[0]);
+    } else if (selectInput) {
+        preview.src = baseImgUrl + selectInput.value;
+    }
+});
+</script>
+{% endblock %}

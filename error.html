@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Lỗi {{ code }} • IoTShop{% endblock %}
+{% block content %}
+<div class="text-center py-5">
+    <div class="display-1 fw-bold text-info mb-2">{{ code }}</div>
+    <h3 class="fw-bold mb-3">{{ title }}</h3>
+    <p class="text-muted mb-4">{{ message }}</p>
+    <div class="d-flex justify-content-center gap-2">
+        <a href="{{ url_for('san_pham.trang_chu') }}" class="btn btn-cyan px-4">
+            <i class="bi bi-house-door me-1"></i> Về trang chủ
+        </a>
+        <a href="{{ url_for('san_pham.index') }}" class="btn btn-outline-secondary px-4">
+            Xem sản phẩm
+        </a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Hồ sơ cá nhân • IoTShop{% endblock %}
+{% block content %}
+<div class="row g-4 justify-content-center">
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+            <div class="text-center mb-3">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-dark text-cyan mb-2"
+                     style="width: 72px; height: 72px; font-size: 2rem;">
+                    <i class="bi bi-person-fill"></i>
+                </div>
+                <h5 class="fw-bold mb-1">{{ tk.ho_ten }}</h5>
+                <div class="small text-muted mb-2">{{ tk.email }}</div>
+                <span class="badge {% if tk.vai_tro == 'Admin' %}bg-warning text-dark{% else %}bg-info text-dark{% endif %}">
+                    {{ 'Quản trị viên' if tk.vai_tro == 'Admin' else 'Khách hàng thành viên' }}
+                </span>
+            </div>
+            <hr>
+            <div class="d-flex justify-content-between small mb-2">
+                <span class="text-muted">Ngày tham gia:</span>
+                <strong>{{ tk.ngay_tao | dt }}</strong>
+            </div>
+            <div class="d-flex justify-content-between small mb-2">
+                <span class="text-muted">Tổng đơn đã đặt:</span>
+                <strong>{{ tong_don }} đơn</strong>
+            </div>
+            <div class="d-flex justify-content-between small mb-2">
+                <span class="text-muted">Đơn đã giao:</span>
+                <strong class="text-success">{{ don_da_giao }} đơn</strong>
+            </div>
+            <div class="d-flex justify-content-between small mb-3">
+                <span class="text-muted">Tổng chi tiêu:</span>
+                <strong class="text-danger">{{ tong_chi_tieu | vnd }}</strong>
+            </div>
+            <a href="{{ url_for('don_hang.lich_su') }}" class="btn btn-outline-cyan btn-sm w-100 mt-auto">
+                <i class="bi bi-receipt me-1"></i> Xem lịch sử đơn hàng
+            </a>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm rounded-4 p-4">
+            <h4 class="fw-bold mb-3"><i class="bi bi-person-vcard text-info me-2"></i>Cập nhật hồ sơ cá nhân</h4>
+
+            <form method="post" action="{{ url_for('tai_khoan.ho_so') }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Email đăng nhập (cố định)</label>
+                        <input type="text" class="form-control bg-light" value="{{ tk.email }}" readonly>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Vai trò hệ thống</label>
+                        <input type="text" class="form-control bg-light" value="{{ tk.vai_tro }}" readonly>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Họ và tên <span class="text-danger">*</span></label>
+                        <input type="text" name="ho_ten" class="form-control" maxlength="100" value="{{ tk.ho_ten }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Số điện thoại (10 số từ 0)</label>
+                        <input type="text" name="sdt" class="form-control" pattern="0[0-9]{9}" maxlength="10" value="{{ tk.sdt or '' }}" placeholder="0901234567">
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Địa chỉ mặc định khi nhận hàng</label>
+                    <input type="text" name="dia_chi" class="form-control" maxlength="255" value="{{ tk.dia_chi or '' }}" placeholder="Số nhà, đường, quận/huyện, tỉnh/thành">
+                </div>
+
+                <hr>
+                <h6 class="fw-bold text-secondary mb-3">Đổi mật khẩu (bỏ trống nếu giữ nguyên)</h6>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label small">Mật khẩu hiện tại</label>
+                        <input type="password" name="mk_hien_tai" class="form-control">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small">Mật khẩu mới (tối thiểu 6 ký tự)</label>
+                        <input type="password" name="mk_moi" class="form-control" minlength="6">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-cyan px-4">
+                    <i class="bi bi-check2-circle me-1"></i> Lưu thay đổi
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

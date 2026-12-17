@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Lịch sử đơn hàng • IoTShop{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h4 class="fw-bold mb-0"><i class="bi bi-clock-history text-info me-2"></i>Lịch sử đơn hàng của tôi</h4>
+    <a href="{{ url_for('san_pham.index') }}" class="btn btn-sm btn-cyan">
+        <i class="bi bi-plus-circle me-1"></i> Mua thêm linh kiện
+    </a>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a href="{{ url_for('don_hang.lich_su') }}" class="btn btn-sm {% if not trang_thai_loc %}btn-dark{% else %}btn-outline-dark{% endif %}">Tất cả</a>
+    <a href="{{ url_for('don_hang.lich_su', trang_thai='ChoXacNhan') }}" class="btn btn-sm {% if trang_thai_loc == 'ChoXacNhan' %}btn-warning{% else %}btn-outline-warning text-dark{% endif %}">Chờ xác nhận</a>
+    <a href="{{ url_for('don_hang.lich_su', trang_thai='DangGiao') }}" class="btn btn-sm {% if trang_thai_loc == 'DangGiao' %}btn-primary{% else %}btn-outline-primary{% endif %}">Đang giao</a>
+    <a href="{{ url_for('don_hang.lich_su', trang_thai='DaGiao') }}" class="btn btn-sm {% if trang_thai_loc == 'DaGiao' %}btn-success{% else %}btn-outline-success{% endif %}">Đã giao</a>
+    <a href="{{ url_for('don_hang.lich_su', trang_thai='DaHuy') }}" class="btn btn-sm {% if trang_thai_loc == 'DaHuy' %}btn-danger{% else %}btn-outline-danger{% endif %}">Đã hủy</a>
+</div>
+
+{% if ds_don %}
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th>Mã đơn</th>
+                    <th>Ngày đặt</th>
+                    <th>Người nhận</th>
+                    <th class="text-center">Số SP</th>
+                    <th class="text-end">Tổng tiền</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th class="text-center">Chi tiết</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for don in ds_don %}
+                <tr>
+                    <td class="fw-bold">#{{ don.ma_don_hang }}</td>
+                    <td>{{ don.ngay_dat | dt }}</td>
+                    <td>
+                        <div class="fw-semibold">{{ don.nguoi_nhan }}</div>
+                        <div class="small text-muted">{{ don.sdt_nguoi_nhan }}</div>
+                    </td>
+                    <td class="text-center">{{ don.chi_tiets | length }} mặt hàng</td>
+                    <td class="text-end fw-bold text-danger">{{ don.tong_tien | vnd }}</td>
+                    <td class="text-center">
+                        <span class="badge bg-{{ don.trang_thai | mau_trang_thai }}">{{ don.trang_thai | ten_trang_thai }}</span>
+                    </td>
+                    <td class="text-center">
+                        <a href="{{ url_for('don_hang.chi_tiet', ma_don_hang=don.ma_don_hang) }}" class="btn btn-sm btn-outline-primary">
+                            Xem đơn
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="card border-0 shadow-sm rounded-4 p-5 text-center">
+    <i class="bi bi-inbox fs-1 text-muted"></i>
+    <h5 class="fw-bold mt-3">Không có đơn hàng nào ở mục này</h5>
+    <p class="text-muted">Các đơn đặt hàng COD của bạn sẽ hiển thị tại đây.</p>
+    <div>
+        <a href="{{ url_for('san_pham.index') }}" class="btn btn-cyan px-4">Mua sắm ngay</a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}Trang chủ • IoTShop{% endblock %}
+{% block content %}
+<section class="hero-iot p-4 p-lg-5 mb-4 shadow">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+            <span class="badge bg-info text-dark fw-bold mb-2 px-3 py-2">
+                <i class="bi bi-lightning-charge-fill me-1"></i> LINH KIỆN IOT & HỆ THỐNG NHÚNG
+            </span>
+            <h1 class="display-6 fw-bold mb-3">
+                Giải pháp linh kiện Arduino, ESP32, Cảm biến & Module IoT chính hãng
+            </h1>
+            <p class="lead text-light opacity-75 mb-4">
+                Xem tự do toàn bộ linh kiện và tồn kho thực tế. Đăng nhập hoặc tạo tài khoản miễn phí để thêm giỏ hàng, đặt giao COD và theo dõi tiến trình đơn hàng.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ url_for('san_pham.index') }}" class="btn btn-cyan btn-lg px-4">
+                    <i class="bi bi-grid-fill me-2"></i> Xem tất cả linh kiện
+                </a>
+                {% if current_user %}
+                <a href="{{ url_for('don_hang.lich_su') }}" class="btn btn-outline-light btn-lg px-4">
+                    <i class="bi bi-receipt me-1"></i> Đơn hàng của tôi
+                </a>
+                {% else %}
+                <a href="{{ url_for('tai_khoan.dang_ky') }}" class="btn btn-outline-light btn-lg px-4">
+                    <i class="bi bi-person-plus me-1"></i> Đăng ký mua hàng
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        <div class="col-lg-4 text-center d-none d-lg-block">
+            <i class="bi bi-cpu text-cyan" style="font-size: 6.5rem;"></i>
+        </div>
+    </div>
+</section>
+
+<!-- 4 Cam kết nổi bật -->
+<section class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 mb-5">
+    <div class="col">
+        <div class="feature-pill p-3 h-100 d-flex align-items-center gap-3 shadow-sm">
+            <i class="bi bi-patch-check-fill text-info fs-2"></i>
+            <div>
+                <div class="fw-bold small">Kiểm tra 100%</div>
+                <div class="text-muted small">Test nạp & chân I/O trước khi giao</div>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="feature-pill p-3 h-100 d-flex align-items-center gap-3 shadow-sm">
+            <i class="bi bi-box-seam-fill text-primary fs-2"></i>
+            <div>
+                <div class="fw-bold small">Tồn kho chuẩn thực tế</div>
+                <div class="text-muted small">Đối chiếu Nhập – Xuất – Tồn tự động</div>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="feature-pill p-3 h-100 d-flex align-items-center gap-3 shadow-sm">
+            <i class="bi bi-cash-coin text-success fs-2"></i>
+            <div>
+                <div class="fw-bold small">Thanh toán COD</div>
+                <div class="text-muted small">Nhận hàng kiểm tra rồi mới thanh toán</div>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="feature-pill p-3 h-100 d-flex align-items-center gap-3 shadow-sm">
+            <i class="bi bi-headset text-warning fs-2"></i>
+            <div>
+                <div class="fw-bold small">Hỗ trợ đồ án IoT</div>
+                <div class="text-muted small">Tư vấn sơ đồ nối dây & thư viện mẫu</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Danh mục nổi bật -->
+<section class="mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="fw-bold mb-0"><i class="bi bi-diagram-3 text-info me-2"></i>Danh mục linh kiện</h4>
+        <a href="{{ url_for('san_pham.index') }}" class="text-decoration-none fw-semibold">Xem tất cả &rarr;</a>
+    </div>
+    <div class="row g-3">
+        {% for dm in danh_mucs %}
+        <div class="col-md-4">
+            <a href="{{ url_for('san_pham.index', danh_muc=dm.ma_danh_muc) }}" class="cat-card d-block p-3 h-100">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-3 bg-dark text-cyan p-3 fs-4">
+                        <i class="bi bi-motherboard"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <h6 class="fw-bold mb-0">{{ dm.ten_danh_muc }}</h6>
+                            <span class="badge rounded-pill bg-info-subtle text-info-emphasis">
+                                {{ so_sp_theo_dm.get(dm.ma_danh_muc, 0) }} SP
+                            </span>
+                        </div>
+                        <p class="text-muted small mb-0">{{ dm.mo_ta or 'Linh kiện IoT chất lượng cao' }}</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- Sản phẩm nổi bật -->
+<section>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="fw-bold mb-0"><i class="bi bi-stars text-info me-2"></i>Linh kiện IoT tiêu biểu</h4>
+        <a href="{{ url_for('san_pham.index') }}" class="btn btn-sm btn-outline-cyan">Bộ lọc & Tìm kiếm nâng cao</a>
+    </div>
+
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
+        {% for item in san_pham_noi_bat %}
+        {% set da_ban_sl = da_ban_map.get(item.ma_san_pham, 0) %}
+        <div class="col">
+            <div class="product-card h-100 d-flex flex-column">
+                <a href="{{ url_for('san_pham.chi_tiet', ma_san_pham=item.ma_san_pham) }}" class="product-img-wrap">
+                    {% if da_ban_sl >= 2 %}
+                    <span class="position-absolute top-0 start-0 m-2 badge bg-danger">
+                        <i class="bi bi-fire me-1"></i>Bán chạy
+                    </span>
+                    {% endif %}
+                    <img src="{{ url_for('static', filename='images/products/' ~ item.hinh_anh) }}" alt="{{ item.ten_san_pham }}">
+                </a>
+                <div class="p-3 d-flex flex-column flex-grow-1">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge bg-light text-secondary border">{{ item.danh_muc.ten_danh_muc }}</span>
+                        {% if da_ban_sl > 0 %}
+                        <span class="text-muted small">Đã bán {{ da_ban_sl }}</span>
+                        {% endif %}
+                    </div>
+                    <a href="{{ url_for('san_pham.chi_tiet', ma_san_pham=item.ma_san_pham) }}" class="product-title mb-2">
+                        {{ item.ten_san_pham }}
+                    </a>
+                    <div class="mt-auto">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="price-tag">{{ item.gia_ban | vnd }}</span>
+                            {% if item.so_luong_ton > 10 %}
+                                <span class="badge bg-success-subtle text-success">Còn {{ item.so_luong_ton }}</span>
+                            {% elif item.so_luong_ton > 0 %}
+                                <span class="badge bg-warning-subtle text-warning-emphasis">Sắp hết ({{ item.so_luong_ton }})</span>
+                            {% else %}
+                                <span class="badge bg-danger-subtle text-danger">Hết hàng</span>
+                            {% endif %}
+                        </div>
+
+                        {% if item.so_luong_ton > 0 and current_user %}
+                        <form method="post" action="{{ url_for('gio_hang.them') }}">
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="ma_san_pham" value="{{ item.ma_san_pham }}">
+                            <input type="hidden" name="so_luong" value="1">
+                            <button type="submit" class="btn btn-cyan btn-sm w-100">
+                                <i class="bi bi-cart-plus me-1"></i> Thêm vào giỏ
+                            </button>
+                        </form>
+                        {% elif item.so_luong_ton > 0 %}
+                        <a href="{{ url_for('tai_khoan.dang_nhap', next=request.path) }}" class="btn btn-outline-cyan btn-sm w-100">
+                            <i class="bi bi-box-arrow-in-right me-1"></i> Đăng nhập để mua
+                        </a>
+                        {% else %}
+                        <button class="btn btn-secondary btn-sm w-100" disabled>Tạm hết hàng</button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

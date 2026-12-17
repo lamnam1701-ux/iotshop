@@ -1,0 +1,74 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Quản lý tài khoản • IoTShop{% endblock %}
+{% block page_heading %}Quản lý tài khoản & Phân quyền{% endblock %}
+{% block admin_content %}
+<div class="card border-0 shadow-sm rounded-4 p-3 mb-3">
+    <form method="get" action="{{ url_for('admin.tai_khoan_list') }}" class="row g-2 align-items-end">
+        <div class="col-md-6">
+            <label class="form-label small fw-semibold mb-1">Tìm kiếm họ tên, email hoặc số điện thoại</label>
+            <input type="text" name="q" class="form-control form-control-sm" value="{{ tu_khoa }}" placeholder="Nhập tên, email, SĐT...">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Vai trò</label>
+            <select name="vai_tro" class="form-select form-select-sm">
+                <option value="">-- Tất cả vai trò --</option>
+                <option value="KhachHang" {% if vai_tro_loc == 'KhachHang' %}selected{% endif %}>KhachHang</option>
+                <option value="Admin" {% if vai_tro_loc == 'Admin' %}selected{% endif %}>Admin</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-1">
+            <button type="submit" class="btn btn-sm btn-primary w-100">Lọc tài khoản</button>
+            <a href="{{ url_for('admin.tai_khoan_list') }}" class="btn btn-sm btn-outline-secondary">Xóa lọc</a>
+        </div>
+    </form>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th>Mã</th>
+                    <th>Họ tên</th>
+                    <th>Email</th>
+                    <th>Điện thoại</th>
+                    <th>Ngày tạo</th>
+                    <th>Cập nhật quyền & Trạng thái</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tk in ds_tk %}
+                <tr>
+                    <td>#{{ tk.ma_tai_khoan }}</td>
+                    <td class="fw-semibold">{{ tk.ho_ten }}</td>
+                    <td>{{ tk.email }}</td>
+                    <td>{{ tk.sdt or '—' }}</td>
+                    <td>{{ tk.ngay_tao | dt }}</td>
+                    <td>
+                        {% if tk.ma_tai_khoan == current_user.ma_tai_khoan %}
+                        <span class="badge bg-info text-dark">Admin đang đăng nhập</span>
+                        {% else %}
+                        <form method="post" action="{{ url_for('admin.tai_khoan_cap_nhat', ma_tai_khoan=tk.ma_tai_khoan) }}"
+                              class="d-flex flex-wrap align-items-center gap-2">
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                            <select name="vai_tro" class="form-select form-select-sm" style="width: 130px;">
+                                <option value="KhachHang" {% if tk.vai_tro == 'KhachHang' %}selected{% endif %}>KhachHang</option>
+                                <option value="Admin" {% if tk.vai_tro == 'Admin' %}selected{% endif %}>Admin</option>
+                            </select>
+                            <select name="trang_thai" class="form-select form-select-sm" style="width: 130px;">
+                                <option value="1" {% if tk.trang_thai %}selected{% endif %}>Hoạt động</option>
+                                <option value="0" {% if not tk.trang_thai %}selected{% endif %}>Khóa</option>
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-outline-primary">Cập nhật</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-center py-4 text-muted">Không tìm thấy tài khoản nào.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,87 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}In Phiếu Nhập Kho #PN{{ pn.ma_phieu_nhap }} • IoTShop{% endblock %}
+{% block page_heading %}Chứng từ Nhập kho linh kiện{% endblock %}
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-3 d-print-none" style="max-width: 860px; margin: 0 auto;">
+    <a href="{{ url_for('admin.phieu_nhap_chi_tiet', ma_phieu_nhap=pn.ma_phieu_nhap) }}" class="btn btn-sm btn-outline-secondary">
+        &larr; Quay lại phiếu #PN{{ pn.ma_phieu_nhap }}
+    </a>
+    <button type="button" onclick="window.print()" class="btn btn-sm btn-cyan px-3">
+        <i class="bi bi-printer-fill me-1"></i> In phiếu này (Ctrl + P)
+    </button>
+</div>
+
+<div class="voucher-box shadow-sm">
+    <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
+        <div>
+            <h5 class="fw-bold mb-1">CỬA HÀNG LINH KIỆN IOT & NHÚNG — IOTSHOP</h5>
+            <div class="small text-muted">Kho linh kiện: Số 1 Đại Cồ Việt, Hai Bà Trưng, Hà Nội</div>
+        </div>
+        <div class="text-end small">
+            <div><strong>Số chứng từ:</strong> #PN-{{ pn.ma_phieu_nhap }}</div>
+            <div><strong>Ngày in:</strong> {{ ngay_in | dt }}</div>
+        </div>
+    </div>
+
+    <div class="text-center mb-4">
+        <h4 class="fw-bold mb-1">PHIẾU NHẬP KHO LINH KIỆN</h4>
+        <div class="small text-muted">Ngày nhập kho: {{ pn.ngay_nhap | dt }}</div>
+    </div>
+
+    <div class="row g-2 small mb-3">
+        <div class="col-sm-6"><strong>Nhà cung cấp:</strong> {{ pn.ten_nha_cung_cap }}</div>
+        <div class="col-sm-6"><strong>Điện thoại NCC:</strong> {{ pn.sdt_nha_cung_cap or '—' }}</div>
+        <div class="col-12"><strong>Địa chỉ NCC:</strong> {{ pn.dia_chi_ncc or '—' }}</div>
+        <div class="col-sm-6"><strong>Người lập phiếu nhập:</strong> {{ pn.nguoi_lap.ho_ten }}</div>
+        <div class="col-sm-6"><strong>Ghi chú chứng từ:</strong> {{ pn.ghi_chu or '—' }}</div>
+    </div>
+
+    <table class="table table-bordered align-middle small mb-4">
+        <thead class="table-light text-center">
+            <tr>
+                <th style="width: 50px;">STT</th>
+                <th>Tên linh kiện nhập kho</th>
+                <th style="width: 75px;">ĐVT</th>
+                <th style="width: 95px;">SL nhập</th>
+                <th style="width: 135px;">Đơn giá nhập</th>
+                <th style="width: 145px;">Thành tiền</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for ct in pn.chi_tiets %}
+            <tr>
+                <td class="text-center">{{ loop.index }}</td>
+                <td class="fw-semibold">{{ ct.san_pham.ten_san_pham }}</td>
+                <td class="text-center">{{ ct.san_pham.don_vi_tinh }}</td>
+                <td class="text-center fw-bold">{{ ct.so_luong_nhap }}</td>
+                <td class="text-end">{{ ct.don_gia_nhap | vnd }}</td>
+                <td class="text-end fw-semibold">{{ ct.thanh_tien | vnd }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="5" class="text-end fw-bold fs-6">Tổng cộng tiền nhập kho:</td>
+                <td class="text-end fw-bold fs-6 text-primary">{{ pn.tong_tien | vnd }}</td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <div class="row text-center small pt-2">
+        <div class="col-4">
+            <div class="fw-bold">Đại diện Nhà cung cấp</div>
+            <div class="text-muted fst-italic mb-5">(Ký, ghi rõ họ tên)</div>
+            <div class="fw-semibold">{{ pn.ten_nha_cung_cap }}</div>
+        </div>
+        <div class="col-4">
+            <div class="fw-bold">Thủ kho kiểm nhận</div>
+            <div class="text-muted fst-italic mb-5">(Ký, ghi rõ họ tên)</div>
+        </div>
+        <div class="col-4">
+            <div class="fw-bold">Người lập phiếu</div>
+            <div class="text-muted fst-italic mb-5">(Ký, ghi rõ họ tên)</div>
+            <div class="fw-semibold">{{ pn.nguoi_lap.ho_ten }}</div>
+        </div>
+    </div>
+</div>
+{% endblock %}

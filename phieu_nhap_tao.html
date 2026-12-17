@@ -1,0 +1,164 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Lập phiếu nhập kho • IoTShop{% endblock %}
+{% block page_heading %}Lập phiếu nhập kho mới{% endblock %}
+{% block admin_content %}
+<form method="post" action="{{ url_for('admin.phieu_nhap_tao') }}">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+    <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <h6 class="fw-bold mb-0">1. Thông tin Nhà cung cấp & Ghi chú phiếu nhập</h6>
+            {% if ncc_goi_y %}
+            <span class="small text-muted"><i class="bi bi-magic me-1"></i>Chọn nhà cung cấp từng nhập để tự điền SĐT & địa chỉ</span>
+            {% endif %}
+        </div>
+
+        <datalist id="nccDatalist">
+            {% for n in ncc_goi_y %}
+            <option value="{{ n.ten }}"></option>
+            {% endfor %}
+        </datalist>
+
+        <div class="row g-3">
+            <div class="col-md-5">
+                <label class="form-label small fw-semibold">Tên nhà cung cấp <span class="text-danger">*</span></label>
+                <input type="text" name="ten_nha_cung_cap" id="inpTenNcc" list="nccDatalist" class="form-control" maxlength="150" required
+                       placeholder="Công ty TNHH Linh kiện Điện tử...">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Điện thoại NCC</label>
+                <input type="text" name="sdt_nha_cung_cap" id="inpSdtNcc" class="form-control" maxlength="15" placeholder="02866704455">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Địa chỉ NCC</label>
+                <input type="text" name="dia_chi_ncc" id="inpDiaChiNcc" class="form-control" maxlength="255" placeholder="Quận/Huyện, Tỉnh/TP">
+            </div>
+            <div class="col-12">
+                <label class="form-label small fw-semibold">Ghi chú nhập kho</label>
+                <input type="text" name="ghi_chu" class="form-control" maxlength="500" placeholder="Số hóa đơn / đợt nhập bổ sung hàng...">
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="fw-bold mb-0">2. Danh sách linh kiện nhập kho (tự động cộng tồn kho)</h6>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="btnThemDong">+ Thêm dòng sản phẩm</button>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table align-middle" id="bangChiTietNhap">
+                <thead class="table-light">
+                    <tr>
+                        <th>Sản phẩm</th>
+                        <th style="width: 145px;">Số lượng nhập</th>
+                        <th style="width: 180px;">Đơn giá nhập (VNĐ)</th>
+                        <th style="width: 165px;" class="text-end">Thành tiền</th>
+                        <th style="width: 65px;" class="text-center">Xóa</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="dong-nhap">
+                        <td>
+                            <select name="ma_san_pham[]" class="form-select" required>
+                                <option value="">-- Chọn linh kiện --</option>
+                                {% for sp in ds_sp %}
+                                <option value="{{ sp.ma_san_pham }}">
+                                    {{ sp.ten_san_pham }} (Tồn: {{ sp.so_luong_ton }} {{ sp.don_vi_tinh }} | Giá bán: {{ sp.gia_ban | vnd }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </td>
+                        <td>
+                            <input type="number" name="so_luong_nhap[]" class="form-control inp-sl" min="1" value="10" required>
+                        </td>
+                        <td>
+                            <input type="number" name="don_gia_nhap[]" class="form-control inp-dg" min="0" step="500" value="50000" required>
+                        </td>
+                        <td class="text-end fw-bold text-primary col-thanh-tien">500.000 ₫</td>
+                        <td class="text-center">
+                            <button type="button" class="btn btn-sm btn-outline-danger btn-xoa-dong">&times;</button>
+                        </td>
+                    </tr>
+                </tbody>
+                <tfoot class="table-light">
+                    <tr>
+                        <td colspan="3" class="text-end fw-bold">Tổng giá trị phiếu nhập (tạm tính):</td>
+                        <td class="text-end fs-5 fw-bold text-danger" id="tongPhieuNhap">500.000 ₫</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <div class="d-flex gap-2 mt-2">
+            <button type="submit" class="btn btn-cyan px-4">
+                <i class="bi bi-check2-circle me-1"></i> Lưu phiếu nhập & Cộng tồn kho
+            </button>
+            <a href="{{ url_for('admin.phieu_nhap_list') }}" class="btn btn-outline-secondary px-4">Hủy</a>
+        </div>
+    </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+const nccList = {{ ncc_goi_y | tojson }};
+const inpTen = document.getElementById('inpTenNcc');
+const inpSdt = document.getElementById('inpSdtNcc');
+const inpDiaChi = document.getElementById('inpDiaChiNcc');
+
+inpTen?.addEventListener('change', function () {
+    const found = nccList.find(item => item.ten.toLowerCase() === this.value.trim().toLowerCase());
+    if (found) {
+        if (!inpSdt.value) inpSdt.value = found.sdt || '';
+        if (!inpDiaChi.value) inpDiaChi.value = found.dia_chi || '';
+    }
+});
+
+function formatVnd(n) {
+    return Math.round(n).toLocaleString('vi-VN') + ' ₫';
+}
+
+const tbody = document.querySelector('#bangChiTietNhap tbody');
+
+function tinhTongPhieu() {
+    let tong = 0;
+    tbody.querySelectorAll('.dong-nhap').forEach(row => {
+        const sl = parseFloat(row.querySelector('.inp-sl')?.value || '0') || 0;
+        const dg = parseFloat(row.querySelector('.inp-dg')?.value || '0') || 0;
+        const tt = Math.max(0, sl * dg);
+        row.querySelector('.col-thanh-tien').textContent = formatVnd(tt);
+        tong += tt;
+    });
+    document.getElementById('tongPhieuNhap').textContent = formatVnd(tong);
+}
+
+document.getElementById('btnThemDong')?.addEventListener('click', function () {
+    const firstRow = tbody.querySelector('.dong-nhap');
+    const clone = firstRow.cloneNode(true);
+    clone.querySelector('select').value = '';
+    clone.querySelector('.inp-sl').value = 10;
+    clone.querySelector('.inp-dg').value = 50000;
+    tbody.appendChild(clone);
+    tinhTongPhieu();
+});
+
+tbody?.addEventListener('input', function (e) {
+    if (e.target.classList.contains('inp-sl') || e.target.classList.contains('inp-dg')) {
+        tinhTongPhieu();
+    }
+});
+
+tbody?.addEventListener('click', function (e) {
+    if (e.target.classList.contains('btn-xoa-dong')) {
+        const rows = tbody.querySelectorAll('.dong-nhap');
+        if (rows.length > 1) {
+            e.target.closest('.dong-nhap').remove();
+            tinhTongPhieu();
+        }
+    }
+});
+
+tinhTongPhieu();
+</script>
+{% endblock %}

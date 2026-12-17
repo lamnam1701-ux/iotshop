@@ -1,0 +1,76 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Đơn hàng & Xuất kho • IoTShop{% endblock %}
+{% block page_heading %}Quản lý đơn hàng & Chứng từ xuất kho{% endblock %}
+{% block admin_content %}
+<div class="card border-0 shadow-sm rounded-4 p-3 mb-3">
+    <div class="row g-2 align-items-center">
+        <div class="col-lg-7 d-flex flex-wrap gap-1">
+            <a href="{{ url_for('admin.don_hang_list', q=tu_khoa or None) }}" class="btn btn-sm {% if not trang_thai_loc %}btn-dark{% else %}btn-outline-dark{% endif %}">Tất cả</a>
+            <a href="{{ url_for('admin.don_hang_list', trang_thai='ChoXacNhan', q=tu_khoa or None) }}" class="btn btn-sm {% if trang_thai_loc == 'ChoXacNhan' %}btn-warning{% else %}btn-outline-warning text-dark{% endif %}">Chờ xác nhận</a>
+            <a href="{{ url_for('admin.don_hang_list', trang_thai='DangGiao', q=tu_khoa or None) }}" class="btn btn-sm {% if trang_thai_loc == 'DangGiao' %}btn-primary{% else %}btn-outline-primary{% endif %}">Đang giao</a>
+            <a href="{{ url_for('admin.don_hang_list', trang_thai='DaGiao', q=tu_khoa or None) }}" class="btn btn-sm {% if trang_thai_loc == 'DaGiao' %}btn-success{% else %}btn-outline-success{% endif %}">Đã giao</a>
+            <a href="{{ url_for('admin.don_hang_list', trang_thai='DaHuy', q=tu_khoa or None) }}" class="btn btn-sm {% if trang_thai_loc == 'DaHuy' %}btn-danger{% else %}btn-outline-danger{% endif %}">Đã hủy</a>
+        </div>
+        <div class="col-lg-5">
+            <form method="get" action="{{ url_for('admin.don_hang_list') }}" class="d-flex gap-1">
+                {% if trang_thai_loc %}
+                <input type="hidden" name="trang_thai" value="{{ trang_thai_loc }}">
+                {% endif %}
+                <input type="text" name="q" class="form-control form-control-sm" value="{{ tu_khoa }}"
+                       placeholder="Tìm mã đơn (#1), tên khách, SĐT...">
+                <button type="submit" class="btn btn-sm btn-primary text-nowrap">Tìm</button>
+                {% if tu_khoa %}
+                <a href="{{ url_for('admin.don_hang_list', trang_thai=trang_thai_loc or None) }}" class="btn btn-sm btn-outline-secondary">&times;</a>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th>Mã đơn</th>
+                    <th>Khách nhận</th>
+                    <th>Ngày đặt</th>
+                    <th>Ngày xuất kho</th>
+                    <th class="text-end">Tổng tiền</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th class="text-center">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in ds_don %}
+                <tr>
+                    <td class="fw-bold">#{{ d.ma_don_hang }}</td>
+                    <td>
+                        <div class="fw-semibold">{{ d.nguoi_nhan }}</div>
+                        <div class="small text-muted">{{ d.sdt_nguoi_nhan }}</div>
+                    </td>
+                    <td>{{ d.ngay_dat | dt }}</td>
+                    <td>{{ d.ngay_xuat | dt }}</td>
+                    <td class="text-end fw-bold text-danger">{{ d.tong_tien | vnd }}</td>
+                    <td class="text-center">
+                        <span class="badge bg-{{ d.trang_thai | mau_trang_thai }}">{{ d.trang_thai | ten_trang_thai }}</span>
+                    </td>
+                    <td class="text-center">
+                        <div class="d-flex justify-content-center gap-1">
+                            <a href="{{ url_for('admin.don_hang_chi_tiet', ma_don_hang=d.ma_don_hang) }}" class="btn btn-sm btn-outline-primary">
+                                Xử lý
+                            </a>
+                            <a href="{{ url_for('admin.don_hang_in_phieu', ma_don_hang=d.ma_don_hang) }}" class="btn btn-sm btn-outline-secondary" title="In phiếu xuất kho / hóa đơn">
+                                <i class="bi bi-printer"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center py-4 text-muted">Không có đơn hàng nào khớp bộ lọc.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

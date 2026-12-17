@@ -1,0 +1,98 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Phiếu Xuất Kho #PX{{ don.ma_don_hang }} • IoTShop{% endblock %}
+{% block page_heading %}Chứng từ Xuất kho / Hóa đơn giao hàng{% endblock %}
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-3 d-print-none" style="max-width: 860px; margin: 0 auto;">
+    <a href="{{ url_for('admin.don_hang_chi_tiet', ma_don_hang=don.ma_don_hang) }}" class="btn btn-sm btn-outline-secondary">
+        &larr; Quay lại đơn #{{ don.ma_don_hang }}
+    </a>
+    <button type="button" onclick="window.print()" class="btn btn-sm btn-cyan px-3">
+        <i class="bi bi-printer-fill me-1"></i> In phiếu này (Ctrl + P)
+    </button>
+</div>
+
+<div class="voucher-box shadow-sm">
+    <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
+        <div>
+            <h5 class="fw-bold mb-1">CỬA HÀNG LINH KIỆN IOT & NHÚNG — IOTSHOP</h5>
+            <div class="small text-muted">Địa chỉ: Số 1 Đại Cồ Việt, Hai Bà Trưng, Hà Nội • Hotline: 0901 234 567</div>
+        </div>
+        <div class="text-end small">
+            <div><strong>Số phiếu xuất:</strong> #PX-{{ don.ma_don_hang }}</div>
+            <div><strong>Ngày in:</strong> {{ ngay_in | dt }}</div>
+        </div>
+    </div>
+
+    <div class="text-center mb-4">
+        <h4 class="fw-bold mb-1">PHIẾU XUẤT KHO KIÊM HÓA ĐƠN GIAO HÀNG (COD)</h4>
+        <div class="small text-muted">
+            Trạng thái đơn: <strong>{{ don.trang_thai | ten_trang_thai }}</strong>
+            • Ngày đặt: {{ don.ngay_dat | dt }}
+            • Ngày xuất kho: {{ don.ngay_xuat | dt }}
+        </div>
+    </div>
+
+    <div class="row g-2 small mb-3">
+        <div class="col-sm-6"><strong>Khách nhận hàng:</strong> {{ don.nguoi_nhan }}</div>
+        <div class="col-sm-6"><strong>Số điện thoại:</strong> {{ don.sdt_nguoi_nhan }}</div>
+        <div class="col-12"><strong>Địa chỉ giao hàng:</strong> {{ don.dia_chi_giao }}</div>
+        <div class="col-sm-6"><strong>Hình thức thanh toán:</strong> {{ don.phuong_thuc_tt }}</div>
+        <div class="col-sm-6"><strong>Người duyệt xuất kho:</strong> {{ don.nguoi_xuat.ho_ten if don.nguoi_xuat else current_user.ho_ten }}</div>
+        {% if don.ghi_chu %}
+        <div class="col-12"><strong>Ghi chú giao hàng:</strong> {{ don.ghi_chu }}</div>
+        {% endif %}
+    </div>
+
+    <table class="table table-bordered align-middle small mb-4">
+        <thead class="table-light text-center">
+            <tr>
+                <th style="width: 50px;">STT</th>
+                <th>Tên linh kiện / Quy cách</th>
+                <th style="width: 75px;">ĐVT</th>
+                <th style="width: 80px;">Số lượng</th>
+                <th style="width: 130px;">Đơn giá</th>
+                <th style="width: 140px;">Thành tiền</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for ct in don.chi_tiets %}
+            <tr>
+                <td class="text-center">{{ loop.index }}</td>
+                <td class="fw-semibold">{{ ct.san_pham.ten_san_pham }}</td>
+                <td class="text-center">{{ ct.san_pham.don_vi_tinh }}</td>
+                <td class="text-center">{{ ct.so_luong }}</td>
+                <td class="text-end">{{ ct.don_gia | vnd }}</td>
+                <td class="text-end fw-semibold">{{ ct.thanh_tien | vnd }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="5" class="text-end fw-bold">Phí vận chuyển:</td>
+                <td class="text-end">0 ₫</td>
+            </tr>
+            <tr>
+                <td colspan="5" class="text-end fw-bold fs-6">Tổng tiền thu hộ (COD):</td>
+                <td class="text-end fw-bold fs-6 text-danger">{{ don.tong_tien | vnd }}</td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <div class="row text-center small pt-2">
+        <div class="col-4">
+            <div class="fw-bold">Người lập phiếu xuất</div>
+            <div class="text-muted fst-italic mb-5">(Ký, ghi rõ họ tên)</div>
+            <div class="fw-semibold">{{ don.nguoi_xuat.ho_ten if don.nguoi_xuat else current_user.ho_ten }}</div>
+        </div>
+        <div class="col-4">
+            <div class="fw-bold">Nhân viên giao hàng</div>
+            <div class="text-muted fst-italic mb-5">(Ký, ghi rõ họ tên)</div>
+        </div>
+        <div class="col-4">
+            <div class="fw-bold">Khách nhận hàng</div>
+            <div class="text-muted fst-italic mb-5">(Kiểm hàng & ký nhận)</div>
+            <div class="fw-semibold">{{ don.nguoi_nhan }}</div>
+        </div>
+    </div>
+</div>
+{% endblock %}

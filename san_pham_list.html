@@ -1,0 +1,104 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Quản lý sản phẩm • IoTShop{% endblock %}
+{% block page_heading %}Quản lý sản phẩm & Tồn kho{% endblock %}
+{% block admin_content %}
+<div class="card border-0 shadow-sm rounded-4 p-3 mb-3">
+    <form method="get" action="{{ url_for('admin.san_pham_list') }}" class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold mb-1">Tên linh kiện</label>
+            <input type="text" name="q" class="form-control form-control-sm" value="{{ tu_khoa }}" placeholder="Tìm sản phẩm...">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Danh mục</label>
+            <select name="danh_muc" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                {% for dm in danh_mucs %}
+                <option value="{{ dm.ma_danh_muc }}" {% if ma_danh_muc == dm.ma_danh_muc %}selected{% endif %}>{{ dm.ten_danh_muc }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Tồn kho</label>
+            <select name="loc_ton" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                <option value="sap_het" {% if loc_ton == 'sap_het' %}selected{% endif %}>Sắp hết (1–10)</option>
+                <option value="het_hang" {% if loc_ton == 'het_hang' %}selected{% endif %}>Hết hàng (0)</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+            <button type="submit" class="btn btn-sm btn-primary w-100">Lọc</button>
+            <a href="{{ url_for('admin.san_pham_them') }}" class="btn btn-sm btn-cyan text-nowrap">+ Thêm mới</a>
+        </div>
+    </form>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th>Mã</th>
+                    <th>Ảnh</th>
+                    <th>Tên sản phẩm</th>
+                    <th>Danh mục</th>
+                    <th class="text-end">Giá bán</th>
+                    <th class="text-center">Tồn kho</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th class="text-center">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sp in ds_sp %}
+                <tr>
+                    <td>#{{ sp.ma_san_pham }}</td>
+                    <td>
+                        <img src="{{ url_for('static', filename='images/products/' ~ sp.hinh_anh) }}" class="thumb-sm" alt="{{ sp.ten_san_pham }}">
+                    </td>
+                    <td class="fw-semibold">{{ sp.ten_san_pham }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ sp.danh_muc.ten_danh_muc }}</span></td>
+                    <td class="text-end fw-bold text-danger">{{ sp.gia_ban | vnd }}</td>
+                    <td class="text-center">
+                        {% if sp.so_luong_ton == 0 %}
+                            <span class="badge bg-danger">0 (Hết)</span>
+                        {% elif sp.so_luong_ton <= 10 %}
+                            <span class="badge bg-warning text-dark">{{ sp.so_luong_ton }} {{ sp.don_vi_tinh }}</span>
+                        {% else %}
+                            <span class="badge bg-success">{{ sp.so_luong_ton }} {{ sp.don_vi_tinh }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center">
+                        {% if sp.trang_thai %}
+                            <span class="badge bg-success-subtle text-success">Đang bán</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Ngừng bán</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center">
+                        <div class="d-flex justify-content-center gap-1">
+                            <a href="{{ url_for('admin.san_pham_sua', ma_san_pham=sp.ma_san_pham) }}" class="btn btn-sm btn-outline-primary" title="Sửa">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <form method="post" action="{{ url_for('admin.san_pham_trang_thai', ma_san_pham=sp.ma_san_pham) }}">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-sm btn-outline-warning" title="Ẩn / Mở bán">
+                                    <i class="bi {% if sp.trang_thai %}bi-eye-slash{% else %}bi-eye{% endif %}"></i>
+                                </button>
+                            </form>
+                            <form method="post" action="{{ url_for('admin.san_pham_xoa', ma_san_pham=sp.ma_san_pham) }}"
+                                  onsubmit="return confirm('Xóa sản phẩm này? (Nếu đã có giao dịch sẽ tự chuyển sang Ngừng bán)');">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa / Ngừng bán">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="text-center py-4 text-muted">Không có sản phẩm nào.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Chi tiết đơn #{{ don.ma_don_hang }} • IoTShop{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h4 class="fw-bold mb-0">Chi tiết đơn hàng #{{ don.ma_don_hang }}</h4>
+    <div class="d-flex gap-2">
+        <form method="post" action="{{ url_for('don_hang.mua_lai', ma_don_hang=don.ma_don_hang) }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-cyan">
+                <i class="bi bi-arrow-repeat me-1"></i> Mua lại đơn này
+            </button>
+        </form>
+        <a href="{{ url_for('don_hang.lich_su') }}" class="btn btn-sm btn-outline-secondary">&larr; Quay lại lịch sử</a>
+    </div>
+</div>
+
+<!-- Thanh tiến trình đơn hàng trực quan -->
+{% if don.trang_thai == 'DaHuy' %}
+<div class="alert alert-danger d-flex align-items-center gap-2 rounded-4 shadow-sm mb-4">
+    <i class="bi bi-x-octagon-fill fs-4"></i>
+    <div>
+        <strong>Đơn hàng đã bị hủy.</strong> Số lượng linh kiện của đơn này đã được hoàn trả lại kho.
+    </div>
+</div>
+{% else %}
+<div class="card border-0 shadow-sm rounded-4 p-3 mb-4">
+    <div class="order-stepper">
+        <div class="order-step {% if don.trang_thai == 'ChoXacNhan' %}current{% else %}done{% endif %}">
+            <div class="fs-5 mb-1"><i class="bi bi-bag-check-fill"></i></div>
+            <div>1. Đặt hàng COD</div>
+            <div class="small opacity-75">{{ don.ngay_dat | dt }}</div>
+        </div>
+        <div class="order-step {% if don.trang_thai == 'DangGiao' %}current{% elif don.trang_thai == 'DaGiao' %}done{% endif %}">
+            <div class="fs-5 mb-1"><i class="bi bi-truck"></i></div>
+            <div>2. Xuất kho & Đang giao</div>
+            <div class="small opacity-75">{{ don.ngay_xuat | dt }}</div>
+        </div>
+        <div class="order-step {% if don.trang_thai == 'DaGiao' %}current{% endif %}">
+            <div class="fs-5 mb-1"><i class="bi bi-patch-check-fill"></i></div>
+            <div>3. Đã giao thành công</div>
+            <div class="small opacity-75">{{ 'Hoàn tất COD' if don.trang_thai == 'DaGiao' else 'Đang chờ' }}</div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm rounded-4 p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <span class="fw-bold">Trạng thái hiện tại:</span>
+                <span class="badge bg-{{ don.trang_thai | mau_trang_thai }} fs-6">{{ don.trang_thai | ten_trang_thai }}</span>
+            </div>
+            <div class="small mb-2"><strong>Ngày đặt hàng:</strong> {{ don.ngay_dat | dt }}</div>
+            <div class="small mb-2"><strong>Ngày xuất kho giao:</strong> {{ don.ngay_xuat | dt }}</div>
+            <div class="small mb-2"><strong>Người nhận:</strong> {{ don.nguoi_nhan }} ({{ don.sdt_nguoi_nhan }})</div>
+            <div class="small mb-2"><strong>Địa chỉ giao:</strong> {{ don.dia_chi_giao }}</div>
+            <div class="small mb-2"><strong>Phương thức TT:</strong> {{ don.phuong_thuc_tt }}</div>
+            {% if don.ghi_chu %}
+            <div class="small mb-2"><strong>Ghi chú:</strong> {{ don.ghi_chu }}</div>
+            {% endif %}
+
+            {% if don.trang_thai == 'ChoXacNhan' %}
+            <hr>
+            <form method="post" action="{{ url_for('don_hang.huy_don', ma_don_hang=don.ma_don_hang) }}"
+                  onsubmit="return confirm('Bạn chắc chắn muốn hủy đơn #{{ don.ma_don_hang }}? Hệ thống sẽ hoàn lại tồn kho.');">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-outline-danger btn-sm w-100">
+                    <i class="bi bi-x-circle me-1"></i> Hủy đơn hàng này
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Linh kiện</th>
+                            <th class="text-center">SL</th>
+                            <th class="text-end">Đơn giá</th>
+                            <th class="text-end">Thành tiền</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ct in don.chi_tiets %}
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <img src="{{ url_for('static', filename='images/products/' ~ ct.san_pham.hinh_anh) }}"
+                                         class="thumb-sm" alt="{{ ct.san_pham.ten_san_pham }}">
+                                    <a href="{{ url_for('san_pham.chi_tiet', ma_san_pham=ct.ma_san_pham) }}"
+                                       class="text-decoration-none fw-semibold text-dark">
+                                        {{ ct.san_pham.ten_san_pham }}
+                                    </a>
+                                </div>
+                            </td>
+                            <td class="text-center">{{ ct.so_luong }}</td>
+                            <td class="text-end">{{ ct.don_gia | vnd }}</td>
+                            <td class="text-end fw-bold">{{ ct.thanh_tien | vnd }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot class="table-light">
+                        <tr>
+                            <td colspan="3" class="text-end fw-bold">Tổng cộng:</td>
+                            <td class="text-end fs-5 fw-bold text-danger">{{ don.tong_tien | vnd }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

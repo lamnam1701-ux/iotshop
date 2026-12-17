@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Đăng ký tài khoản • IoTShop{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4 p-4">
+            <h4 class="fw-bold text-center mb-1">Đăng ký tài khoản IoTShop</h4>
+            <p class="text-muted text-center small mb-4">Tạo tài khoản khách hàng để lưu giỏ hàng và theo dõi đơn COD</p>
+
+            <form method="post" action="{{ url_for('tai_khoan.dang_ky') }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="{{ next_url }}">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Họ và tên <span class="text-danger">*</span></label>
+                    <input type="text" name="ho_ten" class="form-control" maxlength="100" required
+                           value="{{ request.form.get('ho_ten', '') }}" placeholder="Nguyễn Văn A">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Email đăng nhập <span class="text-danger">*</span></label>
+                    <input type="email" name="email" class="form-control" maxlength="120" required
+                           value="{{ request.form.get('email', '') }}" placeholder="email@example.com">
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <label class="form-label fw-semibold">Số điện thoại</label>
+                        <input type="text" name="sdt" class="form-control" pattern="0[0-9]{9}" maxlength="10"
+                               value="{{ request.form.get('sdt', '') }}" placeholder="0901234567">
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label fw-semibold">Địa chỉ nhận hàng</label>
+                        <input type="text" name="dia_chi" class="form-control" maxlength="255"
+                               value="{{ request.form.get('dia_chi', '') }}" placeholder="Số nhà, đường, quận/huyện">
+                    </div>
+                </div>
+                <div class="row g-3 mb-4">
+                    <div class="col-sm-6">
+                        <label class="form-label fw-semibold">Mật khẩu <span class="text-danger">*</span></label>
+                        <input type="password" name="mat_khau" class="form-control" minlength="6" required>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label fw-semibold">Nhập lại mật khẩu <span class="text-danger">*</span></label>
+                        <input type="password" name="xac_nhan_mk" class="form-control" minlength="6" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-cyan w-100 py-2">
+                    <i class="bi bi-person-plus me-1"></i> Hoàn tất đăng ký
+                </button>
+            </form>
+
+            <div class="text-center mt-3 small">
+                Đã có tài khoản? <a href="{{ url_for('tai_khoan.dang_nhap', next=next_url) if next_url else url_for('tai_khoan.dang_nhap') }}" class="fw-semibold">Đăng nhập ngay</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

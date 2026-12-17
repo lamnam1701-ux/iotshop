@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Đặt hàng thành công • IoTShop{% endblock %}
+{% block content %}
+<div class="card border-0 shadow-sm rounded-4 p-4 p-lg-5 text-center mb-4">
+    <div class="text-success mb-2" style="font-size: 3.5rem;">
+        <i class="bi bi-check-circle-fill"></i>
+    </div>
+    <h3 class="fw-bold mb-2">Đặt hàng thành công!</h3>
+    <p class="text-muted mb-3">
+        Mã đơn hàng của bạn là <strong>#{{ don.ma_don_hang }}</strong> • Trạng thái:
+        <span class="badge bg-{{ don.trang_thai | mau_trang_thai }}">{{ don.trang_thai | ten_trang_thai }}</span>
+    </p>
+
+    <div class="row justify-content-center text-start mt-3">
+        <div class="col-lg-8">
+            <div class="border rounded-4 p-3 bg-light mb-3">
+                <div><strong>Người nhận:</strong> {{ don.nguoi_nhan }} ({{ don.sdt_nguoi_nhan }})</div>
+                <div><strong>Địa chỉ giao:</strong> {{ don.dia_chi_giao }}</div>
+                <div><strong>Thanh toán:</strong> {{ don.phuong_thuc_tt }} • <strong>Ngày đặt:</strong> {{ don.ngay_dat | dt }}</div>
+                {% if don.ghi_chu %}
+                <div><strong>Ghi chú:</strong> {{ don.ghi_chu }}</div>
+                {% endif %}
+            </div>
+
+            <div class="table-responsive mb-3">
+                <table class="table table-sm table-bordered align-middle mb-0 bg-white">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Sản phẩm</th>
+                            <th class="text-center">SL</th>
+                            <th class="text-end">Đơn giá</th>
+                            <th class="text-end">Thành tiền</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ct in don.chi_tiets %}
+                        <tr>
+                            <td>{{ ct.san_pham.ten_san_pham }}</td>
+                            <td class="text-center">{{ ct.so_luong }}</td>
+                            <td class="text-end">{{ ct.don_gia | vnd }}</td>
+                            <td class="text-end fw-semibold">{{ ct.thanh_tien | vnd }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="3" class="text-end fw-bold">Tổng thanh toán:</td>
+                            <td class="text-end fw-bold text-danger">{{ don.tong_tien | vnd }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-center flex-wrap gap-2 mt-2">
+        <a href="{{ url_for('don_hang.lich_su') }}" class="btn btn-cyan px-4">
+            <i class="bi bi-receipt me-1"></i> Xem lịch sử đơn hàng
+        </a>
+        <a href="{{ url_for('san_pham.index') }}" class="btn btn-outline-secondary px-4">
+            Tiếp tục mua sắm
+        </a>
+    </div>
+</div>
+{% endblock %}

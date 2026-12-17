@@ -1,0 +1,71 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Quản lý danh mục • IoTShop{% endblock %}
+{% block page_heading %}Quản lý danh mục linh kiện{% endblock %}
+{% block admin_content %}
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm rounded-4 p-4">
+            <h6 class="fw-bold mb-3">Thêm danh mục mới</h6>
+            <form method="post" action="{{ url_for('admin.danh_muc_list') }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Tên danh mục <span class="text-danger">*</span></label>
+                    <input type="text" name="ten_danh_muc" class="form-control" maxlength="100" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Mô tả ngắn</label>
+                    <textarea name="mo_ta" class="form-control" rows="2" maxlength="255"></textarea>
+                </div>
+                <button type="submit" class="btn btn-cyan w-100">+ Thêm danh mục</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Mã</th>
+                            <th>Tên & Mô tả (Chỉnh sửa nhanh)</th>
+                            <th class="text-center">Số SP</th>
+                            <th class="text-center">Hiển thị</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for dm in danh_mucs %}
+                        <tr>
+                            <td>#{{ dm.ma_danh_muc }}</td>
+                            <td>
+                                <form method="post" action="{{ url_for('admin.danh_muc_sua', ma_danh_muc=dm.ma_danh_muc) }}" class="row g-1">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                    <div class="col-sm-5">
+                                        <input type="text" name="ten_danh_muc" class="form-control form-control-sm fw-semibold" value="{{ dm.ten_danh_muc }}" required>
+                                    </div>
+                                    <div class="col-sm-5">
+                                        <input type="text" name="mo_ta" class="form-control form-control-sm" value="{{ dm.mo_ta or '' }}" placeholder="Mô tả">
+                                    </div>
+                                    <div class="col-sm-2">
+                                        <button type="submit" class="btn btn-sm btn-outline-primary w-100">Lưu</button>
+                                    </div>
+                                </form>
+                            </td>
+                            <td class="text-center fw-bold">{{ dm.san_phams | length }}</td>
+                            <td class="text-center">
+                                <form method="post" action="{{ url_for('admin.danh_muc_trang_thai', ma_danh_muc=dm.ma_danh_muc) }}">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm {% if dm.trang_thai %}btn-success{% else %}btn-secondary{% endif %}">
+                                        {{ 'Hiện' if dm.trang_thai else 'Ẩn' }}
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

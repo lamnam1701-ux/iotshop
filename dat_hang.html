@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Đặt hàng COD • IoTShop{% endblock %}
+{% block content %}
+<h4 class="fw-bold mb-3"><i class="bi bi-truck text-info me-2"></i>Xác nhận đặt hàng (Thanh toán COD)</h4>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm rounded-4 p-4">
+            <h5 class="fw-bold mb-3">Thông tin nhận hàng</h5>
+            <form method="post" action="{{ url_for('don_hang.xac_nhan_dat_hang') }}" id="orderForm">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="ma_kiem_tra_gio_hang" value="{{ ma_kiem_tra_gio_hang }}">
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Họ tên người nhận <span class="text-danger">*</span></label>
+                    <input type="text" name="nguoi_nhan" class="form-control" maxlength="100" required
+                           value="{{ thong_tin_goi_y.get('ho_ten', '') }}" placeholder="Nhập họ và tên người nhận">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Số điện thoại người nhận (10 số bắt đầu bằng 0) <span class="text-danger">*</span></label>
+                    <input type="text" name="sdt_nguoi_nhan" class="form-control" pattern="0[0-9]{9}" maxlength="10" required
+                           value="{{ thong_tin_goi_y.get('sdt', '') }}" placeholder="0901234567">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Địa chỉ giao hàng <span class="text-danger">*</span></label>
+                    <input type="text" name="dia_chi_giao" class="form-control" maxlength="255" required
+                           value="{{ thong_tin_goi_y.get('dia_chi', '') }}" placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Phương thức thanh toán</label>
+                    <div class="form-control bg-light fw-semibold text-success">
+                        <i class="bi bi-cash-coin me-1"></i> Thanh toán khi nhận hàng (COD)
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Ghi chú đơn hàng (tối đa 500 ký tự)</label>
+                    <textarea name="ghi_chu" class="form-control" rows="2" maxlength="500"
+                              placeholder="Ví dụ: Giao trong giờ hành chính, gọi trước khi giao..."></textarea>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-cyan px-4 py-2" id="btnSubmitOrder">
+                        <i class="bi bi-check2-circle me-1"></i> Xác nhận đặt hàng
+                    </button>
+                    <a href="{{ url_for('gio_hang.index') }}" class="btn btn-outline-secondary px-4 py-2">
+                        Quay lại giỏ hàng
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm rounded-4 p-4">
+            <h5 class="fw-bold mb-3">Tóm tắt đơn hàng</h5>
+            <ul class="list-group list-group-flush mb-3">
+                {% for dong in ds_gio %}
+                <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                    <div class="me-2">
+                        <div class="fw-semibold small">{{ dong.san_pham.ten_san_pham }}</div>
+                        <div class="text-muted small">{{ dong.so_luong }} × {{ dong.san_pham.gia_ban | vnd }}</div>
+                    </div>
+                    <span class="fw-bold">{{ (dong.san_pham.gia_ban * dong.so_luong) | vnd }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+
+            <div class="d-flex justify-content-between small text-muted mb-2">
+                <span>Phí vận chuyển (tạm tính):</span>
+                <span>0 ₫</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center border-top pt-3">
+                <span class="fw-bold fs-6">Tổng thanh toán:</span>
+                <span class="fw-bold fs-4 text-danger">{{ tong_tien | vnd }}</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('orderForm')?.addEventListener('submit', function () {
+    const btn = document.getElementById('btnSubmitOrder');
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Đang xử lý...';
+    }
+});
+</script>
+{% endblock %}

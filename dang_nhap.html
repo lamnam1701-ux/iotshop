@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Đăng nhập • IoTShop{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card border-0 shadow-sm rounded-4 p-4">
+            <h4 class="fw-bold text-center mb-1">Đăng nhập hệ thống</h4>
+            <p class="text-muted text-center small mb-4">Khách hàng & Quản trị viên đăng nhập chung tại đây</p>
+
+            <form method="post" action="{{ url_for('tai_khoan.dang_nhap') }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="{{ next_url }}">
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Email</label>
+                    <input type="email" name="email" class="form-control" required placeholder="nam@gmail.com">
+                </div>
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Mật khẩu</label>
+                    <input type="password" name="mat_khau" class="form-control" required placeholder="••••••">
+                </div>
+                <button type="submit" class="btn btn-cyan w-100 py-2">
+                    <i class="bi bi-box-arrow-in-right me-1"></i> Đăng nhập
+                </button>
+            </form>
+
+            <div class="alert alert-info small mt-4 mb-0">
+                <div class="fw-bold mb-1"><i class="bi bi-info-circle me-1"></i>Tài khoản mẫu có sẵn:</div>
+                <div>• <strong>Admin:</strong> <code>nam@gmail.com</code> / <code>123456</code></div>
+                <div>• <strong>Khách hàng:</strong> <code>khach@gmail.com</code> / <code>123456</code></div>
+            </div>
+
+            <div class="text-center mt-3 small">
+                Chưa có tài khoản? <a href="{{ url_for('tai_khoan.dang_ky', next=next_url) if next_url else url_for('tai_khoan.dang_ky') }}" class="fw-semibold">Đăng ký mới</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
