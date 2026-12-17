@@ -1,0 +1,168 @@
+from datetime import datetime
+from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy import CheckConstraint, UniqueConstraint
+
+db = SQLAlchemy()
+
+
+# 1. Thực thể Tài khoản
+class TaiKhoan(db.Model):
+    __tablename__ = "tai_khoan"
+
+    ma_tai_khoan = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    ho_ten = db.Column(db.Unicode(100), nullable=False)
+    email = db.Column(db.Unicode(120), unique=True, nullable=False)
+    mat_khau_bam = db.Column(db.Unicode(255), nullable=False)
+    sdt = db.Column(db.Unicode(15))
+    dia_chi = db.Column(db.Unicode(255))
+    vai_tro = db.Column(db.Unicode(20), nullable=False, default="KhachHang")
+    trang_thai = db.Column(db.Boolean, nullable=False, default=True)
+    ngay_tao = db.Column(db.DateTime, nullable=False, default=datetime.now)
+
+    __table_args__ = (
+        CheckConstraint("vai_tro IN ('KhachHang', 'Admin')", name="ck_taikhoan_vaitro"),
+    )
+
+
+# 2. Thực thể Danh mục
+class DanhMuc(db.Model):
+    __tablename__ = "danh_muc"
+
+    ma_danh_muc = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    ten_danh_muc = db.Column(db.Unicode(100), unique=True, nullable=False)
+    mo_ta = db.Column(db.Unicode(255))
+    trang_thai = db.Column(db.Boolean, nullable=False, default=True)
+
+    san_phams = db.relationship("SanPham", backref="danh_muc", lazy=True)
+
+
+# 3. Thực thể Sản phẩm
+class SanPham(db.Model):
+    __tablename__ = "san_pham"
+
+    ma_san_pham = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    ma_danh_muc = db.Column(db.Integer, db.ForeignKey("danh_muc.ma_danh_muc"), nullable=False)
+    ten_san_pham = db.Column(db.Unicode(150), nullable=False)
+    mo_ta = db.Column(db.UnicodeText)
+    hinh_anh = db.Column(db.Unicode(255), default="arduino.jpg")
+    gia_ban = db.Column(db.Numeric(18, 2), nullable=False)
+    don_vi_tinh = db.Column(db.Unicode(30), nullable=False, default="Cái")
+    so_luong_ton = db.Column(db.Integer, nullable=False, default=0)
+    trang_thai = db.Column(db.Boolean, nullable=False, default=True)
+
+    __table_args__ = (
+        CheckConstraint("gia_ban >= 0", name="ck_sanpham_giaban"),
+        CheckConstraint("so_luong_ton >= 0", name="ck_sanpham_tonkho"),
+    )
+
+
+# 4. Thực thể Giỏ hàng (gộp trực tiếp Tài khoản - Sản phẩm)
+class GioHang(db.Model):
+    __tablename__ = "gio_hang"
+
+    ma_gio_hang = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    ma_tai_khoan = db.Column(db.Integer, db.ForeignKey("tai_khoan.ma_tai_khoan"), nullable=False)
+    ma_san_pham = db.Column(db.Integer, db.ForeignKey("san_pham.ma_san_pham"), nullable=False)
+    so_luong = db.Column(db.Integer, nullable=False, default=1)
+
+    tai_khoan = db.relationship("TaiKhoan", backref=db.backref("gio_hangs", cascade="all, delete-orphan"))
+    san_pham = db.relationship("SanPham")
+
+    __table_args__ = (
+        UniqueConstraint("ma_tai_khoan", "ma_san_pham", name="uq_giohang_taikhoan_sanpham"),
+        CheckConstraint("so_luong > 0", name="ck_giohang_soluong"),
+    )
+
+
+# 5. Thực thể Đơn hàng (kiêm chứng từ Xuất kho)
+class DonHang(db.Model):
+    __tablename__ = "don_hang"
+
+    ma_don_hang = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    ma_tai_khoan = db.Column(db.Integer, db.ForeignKey("tai_khoan.ma_tai_khoan"), nullable=False)
+    nguoi_xuat_id = db.Column(db.Integer, db.ForeignKey("tai_khoan.ma_tai_khoan"), nullable=True)
+    ngay_dat = db.Column(db.DateTime, nullable=False, default=datetime.now)
+    ngay_xuat = db.Column(db.DateTime, nullable=True)
+    tong_tien = db.Column(db.Numeric(18, 2), nullable=False, default=0)
+    nguoi_nhan = db.Column(db.Unicode(100), nullable=False)
+    sdt_nguoi_nhan = db.Column(db.Unicode(15), nullable=False)
+    dia_chi_giao = db.Column(db.Unicode(255), nullable=False)
+    phuong_thuc_tt = db.Column(db.Unicode(30), nullable=False, default="COD")
+    trang_thai = db.Column(db.Unicode(30), nullable=False, default="ChoXacNhan")
+    ghi_chu = db.Column(db.Unicode(500))
+
+    tai_khoan = db.relationship("TaiKhoan", foreign_keys=[ma_tai_khoan])
+    nguoi_xuat = db.relationship("TaiKhoan", foreign_keys=[nguoi_xuat_id])
+    chi_tiets = db.relationship(
+        "ChiTietDonHang",
+        backref="don_hang",
+        cascade="all, delete-orphan",
+        lazy=True,
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "trang_thai IN ('ChoXacNhan', 'DangGiao', 'DaGiao', 'DaHuy')",
+            name="ck_donhang_trangthai",
+        ),
+    )
+
+
+# 6. Thực thể Chi tiết đơn hàng
+class ChiTietDonHang(db.Model):
+    __tablename__ = "chi_tiet_don_hang"
+
+    ma_chi_tiet = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    ma_don_hang = db.Column(db.Integer, db.ForeignKey("don_hang.ma_don_hang"), nullable=False)
+    ma_san_pham = db.Column(db.Integer, db.ForeignKey("san_pham.ma_san_pham"), nullable=False)
+    so_luong = db.Column(db.Integer, nullable=False)
+    don_gia = db.Column(db.Numeric(18, 2), nullable=False)
+    thanh_tien = db.Column(db.Numeric(18, 2), nullable=False)
+
+    san_pham = db.relationship("SanPham")
+
+    __table_args__ = (
+        CheckConstraint("so_luong > 0", name="ck_ctdh_soluong"),
+        CheckConstraint("don_gia >= 0", name="ck_ctdh_dongia"),
+    )
+
+
+# 7. Thực thể Phiếu nhập (tích hợp thông tin Nhà cung cấp)
+class PhieuNhap(db.Model):
+    __tablename__ = "phieu_nhap"
+
+    ma_phieu_nhap = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    ten_nha_cung_cap = db.Column(db.Unicode(150), nullable=False)
+    sdt_nha_cung_cap = db.Column(db.Unicode(15))
+    dia_chi_ncc = db.Column(db.Unicode(255))
+    ma_tai_khoan = db.Column(db.Integer, db.ForeignKey("tai_khoan.ma_tai_khoan"), nullable=False)
+    ngay_nhap = db.Column(db.DateTime, nullable=False, default=datetime.now)
+    tong_tien = db.Column(db.Numeric(18, 2), nullable=False, default=0)
+    ghi_chu = db.Column(db.Unicode(500))
+
+    nguoi_lap = db.relationship("TaiKhoan")
+    chi_tiets = db.relationship(
+        "ChiTietPhieuNhap",
+        backref="phieu_nhap",
+        cascade="all, delete-orphan",
+        lazy=True,
+    )
+
+
+# 8. Thực thể Chi tiết phiếu nhập
+class ChiTietPhieuNhap(db.Model):
+    __tablename__ = "chi_tiet_phieu_nhap"
+
+    ma_ct_nhap = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    ma_phieu_nhap = db.Column(db.Integer, db.ForeignKey("phieu_nhap.ma_phieu_nhap"), nullable=False)
+    ma_san_pham = db.Column(db.Integer, db.ForeignKey("san_pham.ma_san_pham"), nullable=False)
+    so_luong_nhap = db.Column(db.Integer, nullable=False)
+    don_gia_nhap = db.Column(db.Numeric(18, 2), nullable=False)
+    thanh_tien = db.Column(db.Numeric(18, 2), nullable=False)
+
+    san_pham = db.relationship("SanPham")
+
+    __table_args__ = (
+        CheckConstraint("so_luong_nhap > 0", name="ck_ctpn_soluong"),
+        CheckConstraint("don_gia_nhap >= 0", name="ck_ctpn_dongia"),
+    )

@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+_dotnet_backup/
+instance/
+.vscode/
+*.docx
+LINK_CONG_KHAI.txt
+mo_link.bat
