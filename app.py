@@ -334,9 +334,7 @@ if __name__ == "__main__":
         print(f" • Kết nối CSDL hiện tại      : {app.config.get('IOTSHOP_DB_LABEL')}")
         print(f" • Mở trên máy này            : http://127.0.0.1:{port}")
         print(f" • Cùng mạng Wi-Fi / LAN      : http://{lan_ip}:{port}")
-        print(" • Khác mạng / 4G / Internet  : Mở thêm 1 tab Terminal (+) gõ .\\mo_link.bat")
-        print(" • Tài khoản Admin (/admin)   : nam@gmail.com   | Mật khẩu: 123456")
-        print(" • Tài khoản Khách hàng mẫu   : khach@gmail.com | Mật khẩu: 123456")
+        print(" • Hỗ trợ Zalo / Vietcombank  : Zalo 0962515431 | VCB 9962515431")
         print("=================================================================")
 
     app.run(host="0.0.0.0", port=port, debug=True)

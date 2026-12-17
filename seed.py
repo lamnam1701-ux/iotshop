@@ -261,9 +261,7 @@ def seed_data(reset: bool = False) -> None:
     )
 
     db.session.commit()
-    print("[+] Đã khởi tạo thành công CSDL SQL Server (IoTShopDB - 8 bảng) và dữ liệu mẫu IoTShop!")
-    print("    - Tài khoản Admin : nam@gmail.com   | Mật khẩu: 123456")
-    print("    - Tài khoản Khách : khach@gmail.com | Mật khẩu: 123456")
+    print("[+] Đã khởi tạo thành công CSDL IoTShop (8 bảng) và dữ liệu mẫu!")
 
 
 if __name__ == "__main__":
