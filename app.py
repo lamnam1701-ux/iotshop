@@ -13,6 +13,13 @@ except ImportError:
     pyodbc = None
 
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
+_CLOUD_BUNDLE = os.path.join(BASE_DIR, "cloud_bundle.zip")
+if os.path.exists(_CLOUD_BUNDLE) and not os.path.isdir(os.path.join(BASE_DIR, "routes")):
+    import zipfile
+
+    with zipfile.ZipFile(_CLOUD_BUNDLE, "r") as _zf:
+        _zf.extractall(BASE_DIR)
+
 INSTANCE_DIR = os.path.join(BASE_DIR, "instance")
 os.makedirs(INSTANCE_DIR, exist_ok=True)
 
@@ -303,11 +310,14 @@ def create_app(database_uri: str | None = None) -> Flask:
         )
 
     with app.app_context():
-        db.create_all()
-        if not os.environ.get("IOTSHOP_SKIP_AUTOSEED") and TaiKhoan.query.first() is None:
-            from seed import seed_data
+        try:
+            db.create_all()
+            if not os.environ.get("IOTSHOP_SKIP_AUTOSEED") and TaiKhoan.query.first() is None:
+                from seed import seed_data
 
-            seed_data(reset=False)
+                seed_data(reset=False)
+        except Exception:
+            db.session.rollback()
 
     return app
 
